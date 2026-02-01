@@ -339,7 +339,15 @@ async function generateQuiz() {
                 ? 'all true/false format'
                 : 'a mix of multiple choice and true/false';
 
-        const prompt = `Based on the following study content, generate exactly ${questions} quiz questions. The questions should be ${typeInstruction}.
+        const prompt = `You are a teacher creating a quiz to test students on the SUBJECT MATTER and EDUCATIONAL CONTENT from the study material below.
+
+Generate exactly ${questions} quiz questions that test understanding of the CONCEPTS, FACTS, DEFINITIONS, and KEY IDEAS from the content. The questions should be ${typeInstruction}.
+
+CRITICAL RULES:
+- Questions must be about the TOPICS and LESSONS in the content (e.g., if the content is about biology, ask about biology concepts)
+- Do NOT ask meta questions about the document itself (like "What is the title?" or "How many sections are there?")
+- Focus on testing actual knowledge that would appear on an exam
+- Make questions challenging but fair
 
 IMPORTANT: Return ONLY a valid JSON array with no additional text, markdown, or explanation. The format must be:
 [
@@ -353,7 +361,7 @@ IMPORTANT: Return ONLY a valid JSON array with no additional text, markdown, or 
 
 For true/false questions, use only ["True", "False"] as options.
 
-Study Content:
+Study Material Content:
 ${state.quizContent.substring(0, 8000)}`;
 
         const response = await generateWithAI(prompt);
