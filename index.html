@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description"
+        content="AI Study Hub - Your intelligent study companion for entrance exam preparation with AI-powered quizzes, flashcards, and study tools.">
+    <title>AI Study Hub - Smart Exam Prep</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script src="https://js.puter.com/v2/"></script>
+</head>
+
+<body>
+    <!-- Animated Background -->
+    <div class="bg-gradient"></div>
+    <div class="bg-particles" id="particles"></div>
+
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-brand">
+            <span class="brand-icon">🎓</span>
+            <span class="brand-text">AI Study Hub</span>
+        </div>
+        <div class="nav-links">
+            <a href="#" class="nav-link active" data-section="dashboard">
+                <span class="nav-icon">📊</span>
+                <span>Dashboard</span>
+            </a>
+            <a href="#" class="nav-link" data-section="quiz">
+                <span class="nav-icon">📝</span>
+                <span>Quiz</span>
+            </a>
+            <a href="#" class="nav-link" data-section="flashcards">
+                <span class="nav-icon">🎴</span>
+                <span>Flashcards</span>
+            </a>
+            <a href="#" class="nav-link" data-section="notes">
+                <span class="nav-icon">📋</span>
+                <span>Notes</span>
+            </a>
+            <a href="#" class="nav-link" data-section="pomodoro">
+                <span class="nav-icon">⏱️</span>
+                <span>Pomodoro</span>
+            </a>
+        </div>
+        <button class="mobile-menu-btn" id="mobileMenuBtn">☰</button>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content">
+
+        <!-- Dashboard Section -->
+        <section class="content-section active" id="dashboard">
+            <div class="section-header">
+                <h1>Welcome back! 👋</h1>
+                <p>Track your study progress and stay motivated</p>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon">🏆</div>
+                    <div class="stat-info">
+                        <span class="stat-value" id="totalQuizzes">0</span>
+                        <span class="stat-label">Quizzes Taken</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">✅</div>
+                    <div class="stat-info">
+                        <span class="stat-value" id="avgScore">0%</span>
+                        <span class="stat-label">Average Score</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">🎴</div>
+                    <div class="stat-info">
+                        <span class="stat-value" id="flashcardsMastered">0</span>
+                        <span class="stat-label">Cards Mastered</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">🔥</div>
+                    <div class="stat-info">
+                        <span class="stat-value" id="studyStreak">0</span>
+                        <span class="stat-label">Day Streak</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="dashboard-grid">
+                <div class="dashboard-card recent-activity">
+                    <h3>📈 Recent Activity</h3>
+                    <div class="activity-list" id="activityList">
+                        <p class="empty-state">No activity yet. Start studying to see your progress!</p>
+                    </div>
+                </div>
+                <div class="dashboard-card quick-actions">
+                    <h3>⚡ Quick Actions</h3>
+                    <div class="action-buttons">
+                        <button class="action-btn" data-goto="quiz">
+                            <span>📝</span> Start Quiz
+                        </button>
+                        <button class="action-btn" data-goto="flashcards">
+                            <span>🎴</span> Study Flashcards
+                        </button>
+                        <button class="action-btn" data-goto="pomodoro">
+                            <span>⏱️</span> Focus Session
+                        </button>
+                        <button class="action-btn" data-goto="notes">
+                            <span>📋</span> Create Notes
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Quiz Section -->
+        <section class="content-section" id="quiz">
+            <div class="section-header">
+                <h1>AI Quiz Generator 📝</h1>
+                <p>Upload your study material and let AI create personalized quizzes</p>
+            </div>
+
+            <!-- Quiz Setup -->
+            <div class="quiz-setup" id="quizSetup">
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-content">
+                        <span class="upload-icon">📄</span>
+                        <h3>Drop your file here</h3>
+                        <p>or click to browse</p>
+                        <span class="supported-formats">Supports: PDF, TXT, DOCX, PPT/PPTX</span>
+                    </div>
+                    <input type="file" id="fileInput" accept=".pdf,.txt,.doc,.docx,.ppt,.pptx" hidden>
+                </div>
+
+                <div class="file-preview hidden" id="filePreview">
+                    <div class="file-info">
+                        <span class="file-icon">📄</span>
+                        <div class="file-details">
+                            <span class="file-name" id="fileName">document.pdf</span>
+                            <span class="file-size" id="fileSize">2.4 MB</span>
+                        </div>
+                        <button class="remove-file" id="removeFile">✕</button>
+                    </div>
+                </div>
+
+                <div class="quiz-options">
+                    <div class="option-group">
+                        <label>Number of Questions</label>
+                        <div class="option-buttons">
+                            <button class="option-btn active" data-questions="5">5</button>
+                            <button class="option-btn" data-questions="10">10</button>
+                            <button class="option-btn" data-questions="15">15</button>
+                            <button class="option-btn" data-questions="20">20</button>
+                        </div>
+                    </div>
+                    <div class="option-group">
+                        <label>Question Type</label>
+                        <div class="option-buttons">
+                            <button class="option-btn active" data-type="mixed">Mixed</button>
+                            <button class="option-btn" data-type="multiple">Multiple Choice</button>
+                            <button class="option-btn" data-type="truefalse">True/False</button>
+                        </div>
+                    </div>
+                </div>
+
+                <button class="generate-btn" id="generateQuiz" disabled>
+                    <span class="btn-icon">✨</span>
+                    <span>Generate Quiz</span>
+                </button>
+            </div>
+
+            <!-- Loading State -->
+            <div class="loading-state hidden" id="quizLoading">
+                <div class="loader"></div>
+                <h3>Generating your quiz...</h3>
+                <p>AI is analyzing your content</p>
+            </div>
+
+            <!-- Quiz Container -->
+            <div class="quiz-container hidden" id="quizContainer">
+                <div class="quiz-progress">
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="quizProgress"></div>
+                    </div>
+                    <span class="progress-text" id="progressText">1 / 10</span>
+                </div>
+
+                <div class="question-card" id="questionCard">
+                    <span class="question-number" id="questionNumber">Question 1</span>
+                    <h2 class="question-text" id="questionText">Loading question...</h2>
+                    <div class="options-list" id="optionsList"></div>
+                </div>
+
+                <div class="quiz-navigation">
+                    <button class="nav-btn prev-btn" id="prevQuestion" disabled>← Previous</button>
+                    <button class="nav-btn next-btn" id="nextQuestion">Next →</button>
+                    <button class="nav-btn submit-btn hidden" id="submitQuiz">Submit Quiz ✓</button>
+                </div>
+            </div>
+
+            <!-- Quiz Results -->
+            <div class="quiz-results hidden" id="quizResults">
+                <div class="results-header">
+                    <div class="score-circle" id="scoreCircle">
+                        <span class="score-value" id="scoreValue">0%</span>
+                    </div>
+                    <h2>Quiz Complete!</h2>
+                    <p id="scoreMessage">Great effort!</p>
+                </div>
+
+                <div class="results-stats">
+                    <div class="result-stat correct">
+                        <span class="result-icon">✅</span>
+                        <span class="result-value" id="correctCount">0</span>
+                        <span class="result-label">Correct</span>
+                    </div>
+                    <div class="result-stat incorrect">
+                        <span class="result-icon">❌</span>
+                        <span class="result-value" id="incorrectCount">0</span>
+                        <span class="result-label">Incorrect</span>
+                    </div>
+                </div>
+
+                <div class="results-actions">
+                    <button class="action-btn primary" id="reviewAnswers">Review Answers</button>
+                    <button class="action-btn secondary" id="newQuiz">Take New Quiz</button>
+                </div>
+
+                <div class="answer-review hidden" id="answerReview">
+                    <h3>Answer Review</h3>
+                    <div class="review-list" id="reviewList"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Flashcards Section -->
+        <section class="content-section" id="flashcards">
+            <div class="section-header">
+                <h1>AI Flashcards 🎴</h1>
+                <p>Create smart flashcards from your study materials</p>
+            </div>
+
+            <!-- Flashcard Setup -->
+            <div class="flashcard-setup" id="flashcardSetup">
+                <div class="upload-area" id="flashcardUploadArea">
+                    <div class="upload-content">
+                        <span class="upload-icon">📄</span>
+                        <h3>Drop your file here</h3>
+                        <p>or click to browse</p>
+                        <span class="supported-formats">Supports: PDF, TXT, DOCX, PPT/PPTX</span>
+                    </div>
+                    <input type="file" id="flashcardFileInput" accept=".pdf,.txt,.doc,.docx,.ppt,.pptx" hidden>
+                </div>
+
+                <div class="file-preview hidden" id="flashcardFilePreview">
+                    <div class="file-info">
+                        <span class="file-icon">📄</span>
+                        <div class="file-details">
+                            <span class="file-name" id="flashcardFileName">document.pdf</span>
+                            <span class="file-size" id="flashcardFileSize">2.4 MB</span>
+                        </div>
+                        <button class="remove-file" id="flashcardRemoveFile">✕</button>
+                    </div>
+                </div>
+
+                <div class="flashcard-options">
+                    <div class="option-group">
+                        <label>Number of Cards</label>
+                        <div class="option-buttons">
+                            <button class="option-btn active" data-cards="10">10</button>
+                            <button class="option-btn" data-cards="15">15</button>
+                            <button class="option-btn" data-cards="20">20</button>
+                            <button class="option-btn" data-cards="30">30</button>
+                        </div>
+                    </div>
+                </div>
+
+                <button class="generate-btn" id="generateFlashcards" disabled>
+                    <span class="btn-icon">✨</span>
+                    <span>Generate Flashcards</span>
+                </button>
+            </div>
+
+            <!-- Loading State -->
+            <div class="loading-state hidden" id="flashcardLoading">
+                <div class="loader"></div>
+                <h3>Creating your flashcards...</h3>
+                <p>AI is extracting key concepts</p>
+            </div>
+
+            <!-- Flashcard Deck -->
+            <div class="flashcard-deck hidden" id="flashcardDeck">
+                <div class="deck-progress">
+                    <span id="cardProgress">1 / 10</span>
+                    <div class="deck-controls">
+                        <button class="deck-btn" id="shuffleCards" title="Shuffle">🔀</button>
+                        <button class="deck-btn" id="resetCards" title="Reset">🔄</button>
+                    </div>
+                </div>
+
+                <div class="flashcard-container">
+                    <div class="flashcard" id="flashcard">
+                        <div class="flashcard-inner">
+                            <div class="flashcard-front">
+                                <span class="card-label">Question</span>
+                                <p id="cardFront">Click to flip</p>
+                            </div>
+                            <div class="flashcard-back">
+                                <span class="card-label">Answer</span>
+                                <p id="cardBack">Answer will appear here</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flashcard-actions">
+                    <button class="card-action-btn know" id="markKnown" title="I know this">
+                        <span>✅</span> Got it!
+                    </button>
+                    <button class="card-action-btn practice" id="markPractice" title="Need practice">
+                        <span>🔄</span> Practice more
+                    </button>
+                </div>
+
+                <div class="flashcard-nav">
+                    <button class="nav-btn" id="prevCard">← Previous</button>
+                    <button class="nav-btn" id="nextCard">Next →</button>
+                </div>
+
+                <button class="new-deck-btn" id="newDeck">Create New Deck</button>
+            </div>
+        </section>
+
+        <!-- Notes Section -->
+        <section class="content-section" id="notes">
+            <div class="section-header">
+                <h1>AI Notes Summarizer 📋</h1>
+                <p>Get key insights and summaries from your study materials</p>
+            </div>
+
+            <!-- Notes Setup -->
+            <div class="notes-setup" id="notesSetup">
+                <div class="upload-area" id="notesUploadArea">
+                    <div class="upload-content">
+                        <span class="upload-icon">📄</span>
+                        <h3>Drop your file here</h3>
+                        <p>or click to browse</p>
+                        <span class="supported-formats">Supports: PDF, TXT, DOCX, PPT/PPTX</span>
+                    </div>
+                    <input type="file" id="notesFileInput" accept=".pdf,.txt,.doc,.docx,.ppt,.pptx" hidden>
+                </div>
+
+                <div class="file-preview hidden" id="notesFilePreview">
+                    <div class="file-info">
+                        <span class="file-icon">📄</span>
+                        <div class="file-details">
+                            <span class="file-name" id="notesFileName">document.pdf</span>
+                            <span class="file-size" id="notesFileSize">2.4 MB</span>
+                        </div>
+                        <button class="remove-file" id="notesRemoveFile">✕</button>
+                    </div>
+                </div>
+
+                <div class="notes-options">
+                    <div class="option-group">
+                        <label>Summary Type</label>
+                        <div class="option-buttons">
+                            <button class="option-btn active" data-summary="bullet">Bullet Points</button>
+                            <button class="option-btn" data-summary="detailed">Detailed</button>
+                            <button class="option-btn" data-summary="keyterms">Key Terms</button>
+                        </div>
+                    </div>
+                </div>
+
+                <button class="generate-btn" id="generateNotes" disabled>
+                    <span class="btn-icon">✨</span>
+                    <span>Generate Summary</span>
+                </button>
+            </div>
+
+            <!-- Loading State -->
+            <div class="loading-state hidden" id="notesLoading">
+                <div class="loader"></div>
+                <h3>Analyzing your content...</h3>
+                <p>AI is extracting key information</p>
+            </div>
+
+            <!-- Notes Display -->
+            <div class="notes-display hidden" id="notesDisplay">
+                <div class="notes-header">
+                    <h3 id="notesTitle">📋 Summary</h3>
+                    <div class="notes-actions">
+                        <button class="notes-btn" id="copyNotes" title="Copy">📋 Copy</button>
+                        <button class="notes-btn" id="downloadNotes" title="Download">💾 Download</button>
+                    </div>
+                </div>
+                <div class="notes-content" id="notesContent"></div>
+                <button class="new-notes-btn" id="newNotes">Create New Summary</button>
+            </div>
+        </section>
+
+        <!-- Pomodoro Section -->
+        <section class="content-section" id="pomodoro">
+            <div class="section-header">
+                <h1>Pomodoro Timer ⏱️</h1>
+                <p>Stay focused with timed study sessions</p>
+            </div>
+
+            <div class="pomodoro-container">
+                <div class="timer-display">
+                    <div class="timer-circle" id="timerCircle">
+                        <svg class="timer-svg" viewBox="0 0 100 100">
+                            <circle class="timer-bg" cx="50" cy="50" r="45" />
+                            <circle class="timer-progress" id="timerProgress" cx="50" cy="50" r="45" />
+                        </svg>
+                        <div class="timer-text">
+                            <span class="timer-time" id="timerTime">25:00</span>
+                            <span class="timer-label" id="timerLabel">Focus Time</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="timer-controls">
+                    <button class="timer-btn start" id="startTimer">▶ Start</button>
+                    <button class="timer-btn pause hidden" id="pauseTimer">⏸ Pause</button>
+                    <button class="timer-btn reset" id="resetTimer">↻ Reset</button>
+                </div>
+
+                <div class="timer-modes">
+                    <button class="mode-btn active" data-mode="focus" data-time="25">
+                        <span class="mode-icon">🎯</span>
+                        <span class="mode-name">Focus</span>
+                        <span class="mode-time">25 min</span>
+                    </button>
+                    <button class="mode-btn" data-mode="short" data-time="5">
+                        <span class="mode-icon">☕</span>
+                        <span class="mode-name">Short Break</span>
+                        <span class="mode-time">5 min</span>
+                    </button>
+                    <button class="mode-btn" data-mode="long" data-time="15">
+                        <span class="mode-icon">🌴</span>
+                        <span class="mode-name">Long Break</span>
+                        <span class="mode-time">15 min</span>
+                    </button>
+                </div>
+
+                <div class="sessions-counter">
+                    <span>Sessions completed today:</span>
+                    <span class="session-count" id="sessionCount">0</span>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Toast Notification -->
+    <div class="toast hidden" id="toast">
+        <span class="toast-icon"></span>
+        <span class="toast-message"></span>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+
+</html>
