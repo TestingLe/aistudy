@@ -33,6 +33,23 @@ const state = {
     timerRunning: false,
     sessionsCompleted: 0,
 
+    // Practice Test State
+    practiceMode: 'full', // 'full' or single category
+    practiceCategories: ['general', 'math', 'science', 'language', 'abstract'],
+    practiceQuestions: {
+        general: [],
+        math: [],
+        science: [],
+        language: [],
+        abstract: []
+    },
+    currentPracticeCategory: 'general',
+    currentPracticeQuestion: 0,
+    practiceAnswers: {},
+    practiceTimer: 0,
+    practiceTimerInterval: null,
+    totalPracticeQuestions: 0,
+
     // Stats
     stats: {
         totalQuizzes: 0,
@@ -1026,3 +1043,431 @@ function initParticles() {
         container.appendChild(particle);
     }
 }
+
+// ============================================
+// Practice Test Module (150 Questions)
+// ============================================
+const categoryConfig = {
+    general: {
+        icon: '🌍',
+        name: 'General Knowledge',
+        prompt: `Generate 30 multiple choice questions about PHILIPPINE General Knowledge for high school to senior high school level. Topics should include:
+- Philippine History (pre-colonial, Spanish, American, Japanese periods, modern era)
+- Philippine Geography (regions, provinces, landmarks, natural resources)
+- Philippine Government and Constitution
+- Current Events and Civics
+- Filipino Culture and Traditions
+- Notable Filipino personalities
+
+Each question should be challenging but fair for college entrance exams.`
+    },
+    math: {
+        icon: '📐',
+        name: 'Mathematics',
+        prompt: `Generate 30 multiple choice Mathematics questions for Philippine high school to senior high school level. Topics should include:
+- Basic and Advanced Algebra (equations, inequalities, polynomials)
+- Geometry (angles, triangles, circles, area, volume)
+- Trigonometry (ratios, identities, solving triangles)
+- Statistics and Probability
+- Basic Calculus (limits, derivatives basics)
+- Number Theory and Sequences
+- Word Problems
+
+For questions involving calculations, show the problem clearly. Include some questions that would benefit from diagrams (mark these with [NEEDS_ILLUSTRATION]).`
+    },
+    science: {
+        icon: '🔬',
+        name: 'Science',
+        prompt: `Generate 30 multiple choice Science questions for Philippine high school to senior high school level. Topics should include:
+- Biology (cell biology, genetics, ecology, human body systems, evolution)
+- Chemistry (periodic table, chemical reactions, acids/bases, organic chemistry)
+- Physics (motion, forces, energy, waves, electricity, magnetism)
+- Earth Science (geology, weather, climate, astronomy)
+
+Include conceptual questions and problem-solving. Mark questions that need diagrams with [NEEDS_ILLUSTRATION].`
+    },
+    language: {
+        icon: '📖',
+        name: 'English & Filipino',
+        prompt: `Generate 30 multiple choice Language questions for Philippine high school to senior high school level. Include:
+- English Reading Comprehension (provide short passages with questions)
+- English Grammar and Sentence Construction
+- English Vocabulary and Word Usage
+- Spelling and Word Forms
+- Filipino/Tagalog Vocabulary and Expressions
+- Filipino Grammar (mga pangngalan, pandiwa, pang-uri)
+- Filipino Reading Comprehension
+
+For reading comprehension, include a short passage (2-3 sentences) then ask questions about it.`
+    },
+    abstract: {
+        icon: '🧩',
+        name: 'Abstract Reasoning',
+        prompt: `Generate 30 Abstract Reasoning questions for college entrance exams. Types should include:
+- Number Series (find the next number in sequence)
+- Letter Series (find the pattern in letters)
+- Pattern Recognition (describe visual patterns in text form)
+- Logical Deduction (if-then statements)
+- Analogies (A is to B as C is to ?)
+- Odd One Out (which doesn't belong)
+- Spatial Reasoning (described in text, e.g., "If you fold this shape...")
+
+For pattern questions, describe the pattern clearly in text since we can't show images. Mark questions that need visual diagrams with [NEEDS_ILLUSTRATION].`
+    }
+};
+
+function initPracticeTest() {
+    // Category card clicks
+    document.querySelectorAll('.category-card').forEach(card => {
+        card.addEventListener('click', () => {
+            const category = card.dataset.category;
+            startPracticeTest([category]);
+        });
+    });
+
+    // Full test button
+    document.getElementById('startFullTest')?.addEventListener('click', () => {
+        startPracticeTest(['general', 'math', 'science', 'language', 'abstract']);
+    });
+
+    // Navigation
+    document.getElementById('practicePrev')?.addEventListener('click', () => navigatePractice(-1));
+    document.getElementById('practiceNext')?.addEventListener('click', () => navigatePractice(1));
+    document.getElementById('practiceSubmit')?.addEventListener('click', submitPracticeTest);
+    document.getElementById('reviewPractice')?.addEventListener('click', showPracticeReview);
+    document.getElementById('newPractice')?.addEventListener('click', resetPracticeTest);
+}
+
+async function startPracticeTest(categories) {
+    state.practiceMode = categories.length === 5 ? 'full' : 'single';
+    state.practiceCategories = categories;
+    state.practiceAnswers = {};
+    state.currentPracticeCategory = categories[0];
+    state.currentPracticeQuestion = 0;
+    state.practiceTimer = 0;
+    state.totalPracticeQuestions = categories.length * 30;
+
+    // Reset questions
+    for (const cat of categories) {
+        state.practiceQuestions[cat] = [];
+    }
+
+    document.getElementById('practiceSetup').classList.add('hidden');
+    document.getElementById('practiceLoading').classList.remove('hidden');
+
+    try {
+        // Generate questions for each category
+        for (const category of categories) {
+            document.getElementById('loadingCategory').textContent =
+                `Generating ${categoryConfig[category].name} questions...`;
+
+            await generateCategoryQuestions(category);
+        }
+
+        document.getElementById('practiceLoading').classList.add('hidden');
+        document.getElementById('practiceContainer').classList.remove('hidden');
+
+        // Start timer
+        startPracticeTimer();
+        displayPracticeQuestion();
+        recordActivity(`Started ${state.practiceMode === 'full' ? '150-question' : '30-question'} practice test`);
+
+    } catch (error) {
+        console.error('Practice test error:', error);
+        showToast('Error generating questions. Please try again.', 'error');
+        resetPracticeTest();
+    }
+}
+
+async function generateCategoryQuestions(category) {
+    const config = categoryConfig[category];
+
+    const prompt = `${config.prompt}
+
+IMPORTANT: Return ONLY a valid JSON array with no additional text. Format:
+[
+  {
+    "question": "The question text",
+    "options": ["Option A", "Option B", "Option C", "Option D"],
+    "correctIndex": 0,
+    "explanation": "Brief explanation",
+    "needsIllustration": false
+  }
+]
+
+Generate exactly 30 questions. Set needsIllustration to true if the question would benefit from a diagram or image.`;
+
+    const response = await generateWithAI(prompt);
+
+    // Parse JSON
+    let jsonStr = response;
+    const jsonMatch = jsonStr.match(/\[[\s\S]*\]/);
+    if (jsonMatch) {
+        jsonStr = jsonMatch[0];
+    }
+
+    const questions = JSON.parse(jsonStr);
+    state.practiceQuestions[category] = questions.slice(0, 30);
+}
+
+function displayPracticeQuestion() {
+    const category = state.currentPracticeCategory;
+    const questionIndex = state.currentPracticeQuestion;
+    const questions = state.practiceQuestions[category];
+
+    if (!questions || questions.length === 0) return;
+
+    const question = questions[questionIndex];
+    const config = categoryConfig[category];
+
+    // Update header
+    document.getElementById('currentCategory').textContent = `${config.icon} ${config.name}`;
+    document.getElementById('currentProgress').textContent = `Question ${questionIndex + 1}/30`;
+
+    // Update overall progress
+    const totalAnswered = Object.keys(state.practiceAnswers).length;
+    document.getElementById('overallProgress').style.width =
+        `${(totalAnswered / state.totalPracticeQuestions) * 100}%`;
+    document.getElementById('overallProgressText').textContent =
+        `${totalAnswered}/${state.totalPracticeQuestions}`;
+
+    // Update question
+    document.getElementById('questionBadge').textContent = `Q${getGlobalQuestionNumber()}`;
+    document.getElementById('practiceQuestionText').textContent = question.question;
+
+    // Handle illustration placeholder
+    const illustrationDiv = document.getElementById('questionIllustration');
+    if (question.needsIllustration) {
+        illustrationDiv.classList.remove('hidden');
+        document.getElementById('illustrationImg').src =
+            'https://via.placeholder.com/400x200/1e1e32/6366f1?text=Diagram+for+this+question';
+    } else {
+        illustrationDiv.classList.add('hidden');
+    }
+
+    // Display options
+    const optionsContainer = document.getElementById('practiceOptions');
+    optionsContainer.innerHTML = '';
+
+    const letters = ['A', 'B', 'C', 'D'];
+    question.options.forEach((option, index) => {
+        const optionDiv = document.createElement('div');
+        optionDiv.className = 'practice-option';
+
+        const answerKey = `${category}_${questionIndex}`;
+        if (state.practiceAnswers[answerKey] === index) {
+            optionDiv.classList.add('selected');
+        }
+
+        optionDiv.innerHTML = `
+            <span class="option-letter">${letters[index]}</span>
+            <span class="option-text">${option}</span>
+        `;
+
+        optionDiv.addEventListener('click', () => selectPracticeAnswer(index));
+        optionsContainer.appendChild(optionDiv);
+    });
+
+    // Update navigation buttons
+    updatePracticeNavigation();
+}
+
+function getGlobalQuestionNumber() {
+    let count = 0;
+    for (const cat of state.practiceCategories) {
+        if (cat === state.currentPracticeCategory) {
+            return count + state.currentPracticeQuestion + 1;
+        }
+        count += state.practiceQuestions[cat].length;
+    }
+    return count;
+}
+
+function selectPracticeAnswer(index) {
+    const answerKey = `${state.currentPracticeCategory}_${state.currentPracticeQuestion}`;
+    state.practiceAnswers[answerKey] = index;
+    displayPracticeQuestion();
+}
+
+function navigatePractice(direction) {
+    const questions = state.practiceQuestions[state.currentPracticeCategory];
+    const newIndex = state.currentPracticeQuestion + direction;
+
+    if (newIndex >= 0 && newIndex < questions.length) {
+        state.currentPracticeQuestion = newIndex;
+    } else if (direction > 0 && newIndex >= questions.length) {
+        // Move to next category
+        const currentCatIndex = state.practiceCategories.indexOf(state.currentPracticeCategory);
+        if (currentCatIndex < state.practiceCategories.length - 1) {
+            state.currentPracticeCategory = state.practiceCategories[currentCatIndex + 1];
+            state.currentPracticeQuestion = 0;
+        }
+    } else if (direction < 0 && newIndex < 0) {
+        // Move to previous category
+        const currentCatIndex = state.practiceCategories.indexOf(state.currentPracticeCategory);
+        if (currentCatIndex > 0) {
+            state.currentPracticeCategory = state.practiceCategories[currentCatIndex - 1];
+            state.currentPracticeQuestion = state.practiceQuestions[state.currentPracticeCategory].length - 1;
+        }
+    }
+
+    displayPracticeQuestion();
+}
+
+function updatePracticeNavigation() {
+    const prevBtn = document.getElementById('practicePrev');
+    const nextBtn = document.getElementById('practiceNext');
+    const submitBtn = document.getElementById('practiceSubmit');
+
+    const isFirstCategory = state.practiceCategories.indexOf(state.currentPracticeCategory) === 0;
+    const isLastCategory = state.practiceCategories.indexOf(state.currentPracticeCategory) ===
+        state.practiceCategories.length - 1;
+    const isFirstQuestion = state.currentPracticeQuestion === 0;
+    const isLastQuestion = state.currentPracticeQuestion ===
+        state.practiceQuestions[state.currentPracticeCategory].length - 1;
+
+    prevBtn.disabled = isFirstCategory && isFirstQuestion;
+
+    if (isLastCategory && isLastQuestion) {
+        nextBtn.classList.add('hidden');
+        submitBtn.classList.remove('hidden');
+    } else {
+        nextBtn.classList.remove('hidden');
+        submitBtn.classList.add('hidden');
+    }
+}
+
+function startPracticeTimer() {
+    state.practiceTimer = 0;
+    state.practiceTimerInterval = setInterval(() => {
+        state.practiceTimer++;
+        const mins = Math.floor(state.practiceTimer / 60);
+        const secs = state.practiceTimer % 60;
+        document.getElementById('practiceTimer').textContent =
+            `⏱️ ${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+    }, 1000);
+}
+
+function submitPracticeTest() {
+    clearInterval(state.practiceTimerInterval);
+
+    // Calculate scores by category
+    const categoryScores = {};
+    let totalCorrect = 0;
+    let totalQuestions = 0;
+
+    for (const category of state.practiceCategories) {
+        let correct = 0;
+        const questions = state.practiceQuestions[category];
+
+        questions.forEach((q, index) => {
+            const answerKey = `${category}_${index}`;
+            if (state.practiceAnswers[answerKey] === q.correctIndex) {
+                correct++;
+                totalCorrect++;
+            }
+            totalQuestions++;
+        });
+
+        categoryScores[category] = {
+            correct,
+            total: questions.length,
+            percentage: Math.round((correct / questions.length) * 100)
+        };
+    }
+
+    const overallPercentage = Math.round((totalCorrect / totalQuestions) * 100);
+
+    // Display results
+    document.getElementById('practiceContainer').classList.add('hidden');
+    document.getElementById('practiceResults').classList.remove('hidden');
+
+    document.getElementById('practiceScoreValue').textContent = `${overallPercentage}%`;
+    document.getElementById('practiceScoreMessage').textContent =
+        overallPercentage >= 80 ? 'Excellent work! 🎉' :
+            overallPercentage >= 60 ? 'Good job! Keep practicing! 💪' :
+                'Keep studying! You\'ll improve! 📚';
+
+    // Display category breakdown
+    const breakdownDiv = document.getElementById('scoreBreakdown');
+    breakdownDiv.innerHTML = '';
+
+    for (const category of state.practiceCategories) {
+        const score = categoryScores[category];
+        const config = categoryConfig[category];
+
+        breakdownDiv.innerHTML += `
+            <div class="score-category">
+                <span class="score-category-icon">${config.icon}</span>
+                <span class="score-category-name">${config.name}</span>
+                <span class="score-category-value">${score.correct}/${score.total}</span>
+                <div class="score-category-bar">
+                    <div class="score-category-fill" style="width: ${score.percentage}%"></div>
+                </div>
+            </div>
+        `;
+    }
+
+    recordActivity(`Completed practice test with ${overallPercentage}% score`);
+}
+
+function showPracticeReview() {
+    const reviewDiv = document.getElementById('practiceAnswerReview');
+    const reviewList = document.getElementById('practiceReviewList');
+
+    reviewDiv.classList.toggle('hidden');
+    if (reviewDiv.classList.contains('hidden')) return;
+
+    reviewList.innerHTML = '';
+    let questionNum = 1;
+
+    for (const category of state.practiceCategories) {
+        const config = categoryConfig[category];
+        const questions = state.practiceQuestions[category];
+
+        questions.forEach((q, index) => {
+            const answerKey = `${category}_${index}`;
+            const userAnswer = state.practiceAnswers[answerKey];
+            const isCorrect = userAnswer === q.correctIndex;
+
+            reviewList.innerHTML += `
+                <div class="review-item ${isCorrect ? 'correct' : 'incorrect'}">
+                    <div class="review-question">
+                        <span class="review-badge">${config.icon} Q${questionNum}</span>
+                        <p>${q.question}</p>
+                    </div>
+                    <div class="review-answer">
+                        <p><strong>Your answer:</strong> ${userAnswer !== undefined ? q.options[userAnswer] : 'Not answered'}</p>
+                        <p><strong>Correct answer:</strong> ${q.options[q.correctIndex]}</p>
+                        <p class="explanation"><strong>Explanation:</strong> ${q.explanation}</p>
+                    </div>
+                </div>
+            `;
+            questionNum++;
+        });
+    }
+}
+
+function resetPracticeTest() {
+    clearInterval(state.practiceTimerInterval);
+
+    state.practiceQuestions = {
+        general: [],
+        math: [],
+        science: [],
+        language: [],
+        abstract: []
+    };
+    state.practiceAnswers = {};
+    state.currentPracticeCategory = 'general';
+    state.currentPracticeQuestion = 0;
+
+    document.getElementById('practiceLoading').classList.add('hidden');
+    document.getElementById('practiceContainer').classList.add('hidden');
+    document.getElementById('practiceResults').classList.add('hidden');
+    document.getElementById('practiceAnswerReview').classList.add('hidden');
+    document.getElementById('practiceSetup').classList.remove('hidden');
+}
+
+// Initialize Practice Test on load
+document.addEventListener('DOMContentLoaded', initPracticeTest);

@@ -51,6 +51,10 @@
                 <span class="nav-icon">📚</span>
                 <span>Resources</span>
             </a>
+            <a href="#" class="nav-link" data-section="practicetest">
+                <span class="nav-icon">🎯</span>
+                <span>Practice Test</span>
+            </a>
         </div>
         <button class="mobile-menu-btn" id="mobileMenuBtn">☰</button>
     </nav>
@@ -497,6 +501,128 @@
                         <li>Create flashcards from your reviewer content</li>
                         <li>Track your progress on the Dashboard</li>
                     </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- Practice Test Section (150 Questions) -->
+        <section class="content-section" id="practicetest">
+            <div class="section-header">
+                <h1>Practice Test 🎯</h1>
+                <p>150-Question Entrance Exam Simulation - Test Your Knowledge!</p>
+            </div>
+
+            <!-- Category Selection -->
+            <div class="practice-setup" id="practiceSetup">
+                <div class="practice-intro">
+                    <h2>📋 Exam Categories</h2>
+                    <p>Complete all 5 categories (30 questions each) or select one to practice</p>
+                </div>
+
+                <div class="category-grid">
+                    <div class="category-card" data-category="general">
+                        <span class="category-icon">🌍</span>
+                        <h3>General Knowledge</h3>
+                        <p>Philippine history, geography, current events, civics</p>
+                        <span class="question-count">30 Questions</span>
+                    </div>
+                    <div class="category-card" data-category="math">
+                        <span class="category-icon">📐</span>
+                        <h3>Mathematics</h3>
+                        <p>Algebra, geometry, statistics, basic calculus</p>
+                        <span class="question-count">30 Questions</span>
+                    </div>
+                    <div class="category-card" data-category="science">
+                        <span class="category-icon">🔬</span>
+                        <h3>Science</h3>
+                        <p>Biology, chemistry, physics, earth science</p>
+                        <span class="question-count">30 Questions</span>
+                    </div>
+                    <div class="category-card" data-category="language">
+                        <span class="category-icon">📖</span>
+                        <h3>English & Filipino</h3>
+                        <p>Reading comprehension, grammar, vocabulary, spelling</p>
+                        <span class="question-count">30 Questions</span>
+                    </div>
+                    <div class="category-card" data-category="abstract">
+                        <span class="category-icon">🧩</span>
+                        <h3>Abstract Reasoning</h3>
+                        <p>Patterns, sequences, logical reasoning, spatial</p>
+                        <span class="question-count">30 Questions</span>
+                    </div>
+                </div>
+
+                <div class="practice-actions">
+                    <button class="start-full-test-btn" id="startFullTest">
+                        <span>🚀</span> Start Full 150-Question Test
+                    </button>
+                    <p class="practice-note">Or click any category above to practice that section only</p>
+                </div>
+            </div>
+
+            <!-- Loading State -->
+            <div class="loading-state hidden" id="practiceLoading">
+                <div class="loader"></div>
+                <h3>Generating your practice test...</h3>
+                <p id="loadingCategory">Preparing questions with AI</p>
+            </div>
+
+            <!-- Practice Test Container -->
+            <div class="practice-container hidden" id="practiceContainer">
+                <div class="practice-header">
+                    <div class="practice-info">
+                        <span class="current-category" id="currentCategory">📐 Mathematics</span>
+                        <span class="current-progress" id="currentProgress">Question 1/30</span>
+                    </div>
+                    <div class="practice-timer" id="practiceTimer">⏱️ 00:00</div>
+                </div>
+
+                <div class="overall-progress">
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="overallProgress"></div>
+                    </div>
+                    <span id="overallProgressText">0/150</span>
+                </div>
+
+                <div class="practice-question-card" id="practiceQuestionCard">
+                    <span class="question-badge" id="questionBadge">Q1</span>
+                    <div class="question-illustration hidden" id="questionIllustration">
+                        <img src="" alt="Question illustration" id="illustrationImg">
+                    </div>
+                    <h2 class="question-text" id="practiceQuestionText">Loading question...</h2>
+                    <div class="practice-options" id="practiceOptions"></div>
+                </div>
+
+                <div class="practice-nav">
+                    <button class="nav-btn" id="practicePrev" disabled>← Previous</button>
+                    <button class="nav-btn next-btn" id="practiceNext">Next →</button>
+                    <button class="nav-btn submit-btn hidden" id="practiceSubmit">Submit Test ✓</button>
+                </div>
+            </div>
+
+            <!-- Practice Test Results -->
+            <div class="practice-results hidden" id="practiceResults">
+                <div class="results-header">
+                    <div class="score-circle">
+                        <span class="score-value" id="practiceScoreValue">0%</span>
+                    </div>
+                    <h2>Test Complete!</h2>
+                    <p id="practiceScoreMessage">Great effort!</p>
+                </div>
+
+                <div class="category-scores">
+                    <h3>📊 Score Breakdown</h3>
+                    <div class="score-breakdown" id="scoreBreakdown"></div>
+                </div>
+
+                <div class="results-actions">
+                    <button class="action-btn primary" id="reviewPractice">Review Answers</button>
+                    <button class="action-btn secondary" id="newPractice">Take New Test</button>
+                </div>
+
+                <div class="answer-review hidden" id="practiceAnswerReview">
+                    <h3>Answer Review</h3>
+                    <div class="review-list" id="practiceReviewList"></div>
                 </div>
             </div>
         </section>
