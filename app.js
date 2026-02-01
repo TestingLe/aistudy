@@ -244,55 +244,126 @@ function setupFileUpload(uploadAreaId, inputId, previewId, fileNameId, fileSizeI
 async function extractTextFromFile(file) {
     const ext = file.name.split('.').pop().toLowerCase();
 
-    // For complex file formats (PPT, PDF, DOCX), use AI to extract content
-    if (['ppt', 'pptx', 'pdf', 'doc', 'docx'].includes(ext)) {
-        try {
-            // Read the raw content
-            const rawText = await file.text();
+    try {
+        // Handle PPTX files using JSZip
+        if (ext === 'pptx') {
+            return await extractFromPPTX(file);
+        }
 
-            // Clean up basic readable text (remove most binary/XML noise)
-            let cleanedText = rawText
-                .replace(/<[^>]+>/g, ' ')  // Remove XML/HTML tags
-                .replace(/[^\x20-\x7E\n\r\t]/g, ' ')  // Remove non-printable chars
-                .replace(/\s+/g, ' ')  // Normalize whitespace
-                .trim();
+        // Handle PDF files using PDF.js
+        if (ext === 'pdf') {
+            return await extractFromPDF(file);
+        }
 
-            // If we got very little readable content, the file might be binary
-            if (cleanedText.length < 100) {
-                showToast('Could not extract text. Try using a TXT file.', 'error');
-                return '';
-            }
+        // Handle DOCX files using JSZip
+        if (ext === 'docx') {
+            return await extractFromDOCX(file);
+        }
 
-            // Use AI to extract meaningful educational content
-            const extractPrompt = `The following is raw extracted text from a ${ext.toUpperCase()} file. It may contain XML tags, formatting codes, or messy text.
+        // For plain text files
+        const text = await file.text();
+        return text.replace(/[^\x20-\x7E\n]/g, ' ').trim();
 
-Your task: Extract and return ONLY the human-readable educational content (lessons, topics, definitions, facts). Remove all technical markup, file metadata, XML tags, and formatting codes.
+    } catch (error) {
+        console.error('File extraction error:', error);
+        showToast('Error reading file. Please try a TXT file.', 'error');
+        return '';
+    }
+}
 
-If you find actual educational content, return it cleanly formatted.
-If the text is mostly gibberish or technical data, say "NO_CONTENT_FOUND".
+// Extract text from PPTX using JSZip
+async function extractFromPPTX(file) {
+    const arrayBuffer = await file.arrayBuffer();
+    const zip = await JSZip.loadAsync(arrayBuffer);
 
-Raw text (first 6000 chars):
-${cleanedText.substring(0, 6000)}`;
+    let allText = [];
 
-            const extractedContent = await generateWithAI(extractPrompt);
+    // Find all slide XML files
+    const slideFiles = Object.keys(zip.files).filter(name =>
+        name.match(/ppt\/slides\/slide\d+\.xml/)
+    ).sort((a, b) => {
+        const numA = parseInt(a.match(/slide(\d+)/)[1]);
+        const numB = parseInt(b.match(/slide(\d+)/)[1]);
+        return numA - numB;
+    });
 
-            if (extractedContent.includes('NO_CONTENT_FOUND')) {
-                showToast('Could not extract readable content. Try a TXT file.', 'error');
-                return '';
-            }
+    for (const slidePath of slideFiles) {
+        const slideXml = await zip.file(slidePath).async('text');
+        // Extract text from <a:t> tags (PowerPoint text elements)
+        const textMatches = slideXml.match(/<a:t>([^<]*)<\/a:t>/g) || [];
+        const slideText = textMatches
+            .map(match => match.replace(/<\/?a:t>/g, ''))
+            .filter(text => text.trim())
+            .join(' ');
 
-            return extractedContent;
-        } catch (error) {
-            console.error('AI extraction error:', error);
-            // Fallback to basic extraction
-            const text = await file.text();
-            return text.replace(/[^\x20-\x7E\n]/g, ' ').trim();
+        if (slideText.trim()) {
+            allText.push(slideText);
         }
     }
 
-    // For plain text files
-    const text = await file.text();
-    return text.replace(/[^\x20-\x7E\n]/g, ' ').trim();
+    const result = allText.join('\n\n');
+
+    if (result.length < 50) {
+        showToast('Could not extract enough text from PPTX. Try a TXT file.', 'error');
+        return '';
+    }
+
+    console.log('Extracted PPTX content:', result.substring(0, 500));
+    return result;
+}
+
+// Extract text from PDF using PDF.js
+async function extractFromPDF(file) {
+    const arrayBuffer = await file.arrayBuffer();
+
+    // Set the worker
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+    const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+    let allText = [];
+
+    for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const textContent = await page.getTextContent();
+        const pageText = textContent.items.map(item => item.str).join(' ');
+        if (pageText.trim()) {
+            allText.push(pageText);
+        }
+    }
+
+    const result = allText.join('\n\n');
+
+    if (result.length < 50) {
+        showToast('Could not extract enough text from PDF. Try a TXT file.', 'error');
+        return '';
+    }
+
+    console.log('Extracted PDF content:', result.substring(0, 500));
+    return result;
+}
+
+// Extract text from DOCX using JSZip
+async function extractFromDOCX(file) {
+    const arrayBuffer = await file.arrayBuffer();
+    const zip = await JSZip.loadAsync(arrayBuffer);
+
+    const docXml = await zip.file('word/document.xml').async('text');
+
+    // Extract text from <w:t> tags (Word text elements)
+    const textMatches = docXml.match(/<w:t[^>]*>([^<]*)<\/w:t>/g) || [];
+    const result = textMatches
+        .map(match => match.replace(/<\/?w:t[^>]*>/g, ''))
+        .join(' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+    if (result.length < 50) {
+        showToast('Could not extract enough text from DOCX. Try a TXT file.', 'error');
+        return '';
+    }
+
+    console.log('Extracted DOCX content:', result.substring(0, 500));
+    return result;
 }
 
 function formatFileSize(bytes) {
