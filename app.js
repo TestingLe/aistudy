@@ -242,10 +242,56 @@ function setupFileUpload(uploadAreaId, inputId, previewId, fileNameId, fileSizeI
 }
 
 async function extractTextFromFile(file) {
-    // For non-text files, we read as text and hope for the best
-    // In production, you'd use a proper PDF/DOCX parser
+    const ext = file.name.split('.').pop().toLowerCase();
+
+    // For complex file formats (PPT, PDF, DOCX), use AI to extract content
+    if (['ppt', 'pptx', 'pdf', 'doc', 'docx'].includes(ext)) {
+        try {
+            // Read the raw content
+            const rawText = await file.text();
+
+            // Clean up basic readable text (remove most binary/XML noise)
+            let cleanedText = rawText
+                .replace(/<[^>]+>/g, ' ')  // Remove XML/HTML tags
+                .replace(/[^\x20-\x7E\n\r\t]/g, ' ')  // Remove non-printable chars
+                .replace(/\s+/g, ' ')  // Normalize whitespace
+                .trim();
+
+            // If we got very little readable content, the file might be binary
+            if (cleanedText.length < 100) {
+                showToast('Could not extract text. Try using a TXT file.', 'error');
+                return '';
+            }
+
+            // Use AI to extract meaningful educational content
+            const extractPrompt = `The following is raw extracted text from a ${ext.toUpperCase()} file. It may contain XML tags, formatting codes, or messy text.
+
+Your task: Extract and return ONLY the human-readable educational content (lessons, topics, definitions, facts). Remove all technical markup, file metadata, XML tags, and formatting codes.
+
+If you find actual educational content, return it cleanly formatted.
+If the text is mostly gibberish or technical data, say "NO_CONTENT_FOUND".
+
+Raw text (first 6000 chars):
+${cleanedText.substring(0, 6000)}`;
+
+            const extractedContent = await generateWithAI(extractPrompt);
+
+            if (extractedContent.includes('NO_CONTENT_FOUND')) {
+                showToast('Could not extract readable content. Try a TXT file.', 'error');
+                return '';
+            }
+
+            return extractedContent;
+        } catch (error) {
+            console.error('AI extraction error:', error);
+            // Fallback to basic extraction
+            const text = await file.text();
+            return text.replace(/[^\x20-\x7E\n]/g, ' ').trim();
+        }
+    }
+
+    // For plain text files
     const text = await file.text();
-    // Clean up the text
     return text.replace(/[^\x20-\x7E\n]/g, ' ').trim();
 }
 
