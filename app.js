@@ -1136,6 +1136,14 @@ function initPracticeTest() {
     document.getElementById('practiceSubmit')?.addEventListener('click', submitPracticeTest);
     document.getElementById('reviewPractice')?.addEventListener('click', showPracticeReview);
     document.getElementById('newPractice')?.addEventListener('click', resetPracticeTest);
+
+    // Exit button
+    document.getElementById('exitPractice')?.addEventListener('click', () => {
+        if (confirm('Are you sure you want to exit? Your progress will be lost.')) {
+            resetPracticeTest();
+            showToast('Quiz exited', 'success');
+        }
+    });
 }
 
 async function startPracticeTest(categories) {

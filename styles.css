@@ -1813,7 +1813,23 @@ body {
 .practice-nav {
     display: flex;
     justify-content: space-between;
+    align-items: center;
     gap: 1rem;
+}
+
+.nav-main-btns {
+    display: flex;
+    gap: 1rem;
+}
+
+.exit-btn {
+    background: transparent;
+    border-color: var(--error);
+    color: var(--error);
+}
+
+.exit-btn:hover {
+    background: rgba(239, 68, 68, 0.15);
 }
 
 /* Category Scores */
